@@ -36,7 +36,7 @@ export interface GitHubOidcPolicy {
   requireWriteBranch?: string[];
   allowPrWrite?: boolean;
   tokenTtlSeconds?: number;
-  customPublicKeys?: Record<string, string | import("node:crypto").JsonWebKey>;
+  customPublicKeys?: Record<string, string | import("node:crypto").webcrypto.JsonWebKey>;
 }
 
 export interface OidcVerificationResult {
