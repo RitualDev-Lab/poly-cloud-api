@@ -272,7 +272,7 @@ export class GitHubOidcVerifier {
         try {
           const keyObj =
             typeof key === "object"
-              ? crypto.createPublicKey({ key: key as crypto.JsonWebKey, format: "jwk" })
+              ? crypto.createPublicKey({ key: key as crypto.webcrypto.JsonWebKey, format: "jwk" })
               : crypto.createPublicKey(key);
 
           if (crypto.verify("sha256", signedData, keyObj, signature)) {
@@ -296,7 +296,7 @@ export class GitHubOidcVerifier {
 
         if (matchingKey) {
           const keyObj = crypto.createPublicKey({
-            key: matchingKey as crypto.JsonWebKey,
+            key: matchingKey as crypto.webcrypto.JsonWebKey,
             format: "jwk",
           });
           signatureVerified = crypto.verify("sha256", signedData, keyObj, signature);
