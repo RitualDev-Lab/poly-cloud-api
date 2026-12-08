@@ -13,6 +13,27 @@ Seamlessly accelerates **Poly** and **Turborepo** build pipelines across distrib
 
 </div>
 
+### Zero-Friction 30-Second Quickstart
+
+```bash
+npx -y @ritualdev-lab/poly cache status --remote
+```
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Poly Cloud API Live Terminal Demo" width="820" />
+</p>
+
+> 7-second terminal demo (see [`assets/demo.tape`](assets/demo.tape)): Local-first / self-hosted CAS cache verification with Ed25519 DSSE provenance and OIDC auth.
+
+### Hard Benchmarks: Before vs After
+
+| Remote Build Cache Metric | Cold Uncached CI Runner | With `poly-cloud-api` | Measured Impact |
+| :--- | :---: | :---: | :---: |
+| **Duplicate artifact rebuilds** | Full compile every PR | **SHA-256 CAS instant hit (`HTTP 307`)** | **Zero proxy egress bottleneck** |
+| **CI secret management** | Static long-lived cache tokens | **GitHub Actions ephemeral OIDC JWT** | **0 static cache secrets in CI** |
+| **Minimum infra to run** | External SaaS account | **Local NVMe (`LocalDisk`) or S3/R2/MinIO** | **1 command self-hosted start** |
+
+
 ---
 
 ## ⚡ Highlights
