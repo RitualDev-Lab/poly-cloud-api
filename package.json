@@ -1,7 +1,7 @@
 {
   "name": "@ritualdev-lab/poly-cloud-api",
   "version": "0.1.0",
-  "description": "High-Performance Enterprise Remote Cache & Analytics Server for Polyglot monorepos and build pipelines.",
+  "description": "Self-hosted remote build cache & analytics server for Poly and Turborepo monorepos (LocalDisk, S3, Cloudflare R2, MinIO).",
   "type": "module",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -38,13 +38,18 @@
   "keywords": [
     "poly",
     "remote-cache",
+    "remote-build-cache",
     "caching",
+    "cas",
     "turborepo",
     "build-system",
     "monorepo",
+    "ci-cd",
+    "slsa",
     "fastify",
     "s3",
     "cloudflare-r2",
+    "minio",
     "polyglot"
   ],
   "author": "RitualDev-Lab",

@@ -36,7 +36,7 @@ npx -y @ritualdev-lab/poly cache status --remote
 
 ---
 
-## ⚡ Highlights
+## ⚡ Features & Highlights
 
 > **Zero-Cloud Local Default**: `poly-cloud-api` runs 100% locally out of the box using **Local Disk / NVMe (`LocalDisk`)** with zero external accounts, cloud keys, or managed SaaS required. S3, MinIO, Cloudflare R2, and Helm charts below are optional self-hosted backends when your team decides to host a shared cache.
 
@@ -135,6 +135,17 @@ helm install poly-cache ./charts/poly-cloud-api \
   --create-namespace \
   --values ./charts/poly-cloud-api/values.yaml
 ```
+
+---
+
+## ⚖️ Comparison with Alternatives
+
+| Capability | `poly-cloud-api` | Vercel Remote Cache | Self-Hosted `turborepo-remote-cache` |
+| :--- | :---: | :---: | :---: |
+| **Poly + Turborepo V8 protocol** | ✅ Both natively | ⚠️ Turbo only | ⚠️ Turbo only |
+| **Ed25519 DSSE / SLSA attestation** | ✅ Built-in verification | ❌ None | ❌ None |
+| **GitHub Actions OIDC zero-secret auth** | ✅ Native JWT exchange | ⚠️ Managed tokens | ❌ Static tokens |
+| **Storage backends** | ✅ LocalDisk, S3, Cloudflare R2, MinIO | ❌ Managed only | ✅ S3 / MinIO / GCS |
 
 ---
 
