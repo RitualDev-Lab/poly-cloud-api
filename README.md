@@ -15,8 +15,13 @@ Seamlessly accelerates **Poly** and **Turborepo** build pipelines across distrib
 
 ### Zero-Friction 30-Second Quickstart
 
+- **Supported Runtimes & Platforms:** Node.js `>= 20.0.0` on Linux, macOS, Windows, and Kubernetes (`charts/poly-cloud-api`).
+- **Run vs Install:** Query/verify caches with `npx -y @ritualdev-lab/poly ...`, install the cache server globally (`npm install -g @ritualdev-lab/poly-cloud-api`), or embed as a Fastify dependency (`npm install @ritualdev-lab/poly-cloud-api`).
+- **Minimal Storage Config:** `CACHE_STORAGE_DRIVER=local` (defaults to LocalDisk `./.poly-cache`; optional `s3` / `r2` / `minio`).
+
 ```bash
 npx -y @ritualdev-lab/poly cache status --remote
+# Expected output: ✓ Remote CAS reachable (HTTP 200) | storage=local | auth=OIDC/Bearer
 ```
 
 <p align="center">
