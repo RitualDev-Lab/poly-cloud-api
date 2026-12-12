@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { CorporateAttestationPolicy, DsseEnvelope } from "../attestation/types.js";
 import { AttestationVerifier } from "../attestation/verifier.js";
+import { applySubscriptionExpiryIfNeeded } from "../billing/subscription.js";
 import { TIER_CONFIGS } from "../billing/types.js";
 import type { PolyCloudConfig } from "../config.js";
 import type { MetadataStore } from "../metadata/types.js";
@@ -195,22 +196,26 @@ export async function registerArtifactRoutes(
       });
     }
 
+    // Phase 7: a lapsed paid subscription is downgraded to free before
+    // quota enforcement so uploads cannot ride an expired tier.
+    const effectiveWorkspace = await applySubscriptionExpiryIfNeeded(store, workspace);
+
     // Quota and tier enforcement check
-    if (workspace.quotaBytes > 0) {
-      const stats = await store.getWorkspaceStats(workspace.slug);
+    if (effectiveWorkspace.quotaBytes > 0) {
+      const stats = await store.getWorkspaceStats(effectiveWorkspace.slug);
       const incoming = sizeBytes || 0;
-      if (stats.totalSizeBytes + incoming > workspace.quotaBytes) {
-        const tier = workspace.tier || "free";
+      if (stats.totalSizeBytes + incoming > effectiveWorkspace.quotaBytes) {
+        const tier = effectiveWorkspace.tier || "free";
         const proConfig = TIER_CONFIGS.pro;
         const upgradeUrl = `${proConfig.checkoutUrl}?quantity=1&metadata.workspace=${encodeURIComponent(
-          workspace.slug,
+          effectiveWorkspace.slug,
         )}&metadata.tier=pro`;
 
         reply.header("X-Poly-Upgrade-Url", upgradeUrl);
         return reply.code(402).send({
           error: "Payment Required",
           code: "QUOTA_EXCEEDED",
-          message: `Storage quota exceeded for workspace '${workspace.slug}' on ${tier} tier. Upgrade to Pro to continue caching.`,
+          message: `Storage quota exceeded for workspace '${effectiveWorkspace.slug}' on ${tier} tier. Upgrade to Pro to continue caching.`,
           tier,
           upgradeUrl,
         });
@@ -417,25 +422,28 @@ export async function registerArtifactRoutes(
         });
       }
 
+      // Phase 7: downgrade a lapsed paid subscription before quota checks.
+      const effectiveWorkspace = await applySubscriptionExpiryIfNeeded(store, workspace);
+
       // Quota and tier enforcement check
-      if (workspace.quotaBytes > 0) {
-        const stats = await store.getWorkspaceStats(workspace.slug);
+      if (effectiveWorkspace.quotaBytes > 0) {
+        const stats = await store.getWorkspaceStats(effectiveWorkspace.slug);
         const incoming = contentLength || 0;
-        if (stats.totalSizeBytes + incoming > workspace.quotaBytes) {
-          const tier = workspace.tier || "free";
+        if (stats.totalSizeBytes + incoming > effectiveWorkspace.quotaBytes) {
+          const tier = effectiveWorkspace.tier || "free";
           const proConfig = TIER_CONFIGS.pro;
           const upgradeUrl = `${proConfig.checkoutUrl}?quantity=1&metadata.workspace=${encodeURIComponent(
-            workspace.slug,
+            effectiveWorkspace.slug,
           )}&metadata.tier=pro`;
 
           reply.header("X-Poly-Upgrade-Url", upgradeUrl);
           return reply.code(402).send({
             error: "Payment Required",
             code: "QUOTA_EXCEEDED",
-            message: `Storage quota of ${(workspace.quotaBytes / (1024 * 1024 * 1024)).toFixed(2)} GB exceeded for workspace '${workspace.slug}' on ${tier} tier. Upgrade to Pro (50 GB) to continue caching.`,
+            message: `Storage quota of ${(effectiveWorkspace.quotaBytes / (1024 * 1024 * 1024)).toFixed(2)} GB exceeded for workspace '${effectiveWorkspace.slug}' on ${tier} tier. Upgrade to Pro (50 GB) to continue caching.`,
             tier,
             currentUsageBytes: stats.totalSizeBytes,
-            quotaBytes: workspace.quotaBytes,
+            quotaBytes: effectiveWorkspace.quotaBytes,
             upgradeUrl,
           });
         }
