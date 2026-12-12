@@ -32,7 +32,9 @@ export const TIER_CONFIGS: Record<WorkspaceTier, TierConfig> = {
   pro: {
     tier: "pro",
     name: "Pro Team Cloud Cache",
-    priceMonthlyUsd: 29,
+    // Price must match the linked Dodo product (AgentShield Enterprise
+    // $49/mo, pdt_0NpjONNytUpW7gzjoDlYW in ritualdev-web checkout-urls.js).
+    priceMonthlyUsd: 49,
     quotaBytes: 50 * 1024 * 1024 * 1024, // 50 GB
     quotaLabel: "50 GB",
     maxArtifactSizeBytes: 500 * 1024 * 1024, // 500 MB
@@ -50,7 +52,9 @@ export const TIER_CONFIGS: Record<WorkspaceTier, TierConfig> = {
   enterprise: {
     tier: "enterprise",
     name: "Enterprise Dedicated Cloud",
-    priceMonthlyUsd: 199,
+    // Price must match the linked Dodo product (Ritual Team $99/mo,
+    // pdt_0NrFSmrXT8zU2u5BKGJ7y in ritualdev-web checkout-urls.js).
+    priceMonthlyUsd: 99,
     quotaBytes: 500 * 1024 * 1024 * 1024, // 500 GB
     quotaLabel: "500 GB",
     maxArtifactSizeBytes: 2 * 1024 * 1024 * 1024, // 2 GB
@@ -62,7 +66,7 @@ export const TIER_CONFIGS: Record<WorkspaceTier, TierConfig> = {
       "90-day retention with LRU watermark auto-eviction",
       "Cryptographic SLSA Provenance & Ed25519 in-toto verification",
       "Role-Based Team Tokens & SSO Integration",
-      "99.99% uptime SLA",
+      "Priority support (best-effort; no contractual uptime guarantee)",
     ],
   },
 };

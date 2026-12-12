@@ -342,8 +342,8 @@ Response:
 | Tier | Price | Cache Quota | Retention | Max Artifact | Ideal For |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Developer Free** | **$0** / mo | **1 GB** | 7 Days | 100 MB | Individual open-source developers |
-| **Pro Team** | **$29** / mo | **50 GB** | 30 Days | 500 MB | High-velocity engineering teams & CI/CD |
-| **Enterprise Cloud** | **$199** / mo | **500 GB** | 90 Days | 2 GB | Large monorepos with multi-runner matrix pipelines |
+| **Pro Team** | **$49** / mo | **50 GB** | 30 Days | 500 MB | High-velocity engineering teams & CI/CD |
+| **Enterprise Cloud** | **$99** / mo | **500 GB** | 90 Days | 2 GB | Large monorepos with multi-runner matrix pipelines |
 
 ### 🚀 Automatic Paywall & Quota Enforcement
 When a workspace on the Free tier exhausts its storage quota, `PUT /v8/artifacts/:hash` returns `HTTP 402 Payment Required` along with an `X-Poly-Upgrade-Url` header:

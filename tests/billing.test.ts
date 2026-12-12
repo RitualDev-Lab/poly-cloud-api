@@ -40,7 +40,7 @@ test("Poly Remote Cloud Cache Tiering & Billing Suite", async (t) => {
     assert.ok(body.tiers.free);
     assert.ok(body.tiers.pro);
     assert.ok(body.tiers.enterprise);
-    assert.equal(body.tiers.pro.priceMonthlyUsd, 29);
+    assert.equal(body.tiers.pro.priceMonthlyUsd, 49);
     assert.equal(body.tiers.pro.quotaLabel, "50 GB");
   });
 
@@ -163,7 +163,7 @@ test("Poly Remote Cloud Cache Tiering & Billing Suite", async (t) => {
     const body = JSON.parse(res.body);
     assert.equal(body.workspaceSlug, "startup-team");
     assert.equal(body.tier, "pro");
-    assert.equal(body.priceMonthlyUsd, 29);
+    assert.equal(body.priceMonthlyUsd, 49);
     assert.equal(body.subscriptionStatus, "active");
     assert.ok(body.usedBytes >= 600);
   });

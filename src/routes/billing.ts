@@ -1,5 +1,6 @@
 import * as crypto from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { applySubscriptionExpiryIfNeeded } from "../billing/subscription.js";
 import { TIER_CONFIGS } from "../billing/types.js";
 import type { PolyCloudConfig } from "../config.js";
 import type { MetadataStore, WorkspaceTier } from "../metadata/types.js";
@@ -98,23 +99,26 @@ export async function registerBillingRoutes(
         });
       }
 
+      // Phase 7: a lapsed subscription is downgraded to free on read so
+      // billing status never reports a paid tier past its expiry.
+      const effectiveWs = await applySubscriptionExpiryIfNeeded(store, ws);
       const stats = await store.getWorkspaceStats(slug);
-      const tier: WorkspaceTier = ws.tier || "free";
+      const tier: WorkspaceTier = effectiveWs.tier || "free";
       const currentTierConfig = TIER_CONFIGS[tier];
 
       return reply.code(200).send({
-        workspaceSlug: ws.slug,
-        name: ws.name,
+        workspaceSlug: effectiveWs.slug,
+        name: effectiveWs.name,
         tier,
         tierName: currentTierConfig.name,
         priceMonthlyUsd: currentTierConfig.priceMonthlyUsd,
-        quotaBytes: ws.quotaBytes,
+        quotaBytes: effectiveWs.quotaBytes,
         quotaLabel: currentTierConfig.quotaLabel,
         usedBytes: stats.totalSizeBytes,
         usedPercent: stats.quotaUsedPercent,
-        subscriptionId: ws.subscriptionId,
-        subscriptionStatus: ws.subscriptionStatus || "none",
-        subscriptionExpiresAt: ws.subscriptionExpiresAt,
+        subscriptionId: effectiveWs.subscriptionId,
+        subscriptionStatus: effectiveWs.subscriptionStatus || "none",
+        subscriptionExpiresAt: effectiveWs.subscriptionExpiresAt,
         upgradeAvailable:
           tier === "free" ? ["pro", "enterprise"] : tier === "pro" ? ["enterprise"] : [],
       });
@@ -272,6 +276,9 @@ export async function registerBillingRoutes(
       customerMeta.workspaceSlug;
 
     if (!workspaceSlug) {
+      // Phase 7: release the replay slot so a corrected redelivery (with
+      // metadata attached) can still fulfill — mirrors MCPShelf Phase 5.
+      if (eventId) processedWebhookEvents.delete(eventId);
       return reply.code(422).send({
         error: "Unprocessable Entity",
         message: "Missing required 'workspace' in checkout metadata",
@@ -280,6 +287,7 @@ export async function registerBillingRoutes(
 
     const ws = await store.getWorkspaceBySlug(workspaceSlug);
     if (!ws) {
+      if (eventId) processedWebhookEvents.delete(eventId);
       return reply.code(404).send({
         error: "Not Found",
         message: `Target workspace '${workspaceSlug}' does not exist`,
@@ -324,14 +332,29 @@ export async function registerBillingRoutes(
       });
     }
 
-    // Handle cancellation / refund: downgrade back to free tier
-    if (eventType === "subscription.cancelled" || eventType === "payment.refunded") {
+    // Handle cancellation / expiry / failed renewal / refund: downgrade
+    // back to free tier (Phase 7: parity with ritualdev-web Phase 3).
+    if (
+      eventType === "subscription.cancelled" ||
+      eventType === "subscription.canceled" ||
+      eventType === "subscription.expired" ||
+      eventType === "subscription.paused" ||
+      eventType === "payment.failed" ||
+      eventType === "payment.refunded"
+    ) {
       const freeConfig = TIER_CONFIGS.free;
       await store.updateWorkspace(ws.id, {
         tier: "free",
         quotaBytes: freeConfig.quotaBytes,
         defaultTtlSeconds: freeConfig.defaultTtlSeconds,
-        subscriptionStatus: "cancelled",
+        subscriptionStatus:
+          eventType === "subscription.expired"
+            ? "expired"
+            : eventType === "subscription.paused"
+              ? "paused"
+              : eventType === "payment.failed"
+                ? "payment_failed"
+                : "cancelled",
       });
 
       return reply.code(200).send({
