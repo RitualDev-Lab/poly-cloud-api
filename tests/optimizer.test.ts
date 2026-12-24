@@ -272,11 +272,19 @@ test("Storage Optimizer & LRU Auto-Eviction Daemon", async (t) => {
     });
     assert.equal(resForbidden.statusCode, 403);
 
-    // 404 for unknown workspace
-    const resNotFound = await app.inject({
+    // Cross-workspace / unknown slug returns 403 for workspace-scoped admin tokens (prevents enumeration)
+    const resScopedMismatch = await app.inject({
       method: "POST",
       url: "/api/v1/workspaces/unknown-ws/optimize",
       headers: { authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(resScopedMismatch.statusCode, 403);
+
+    // 404 for unknown workspace with master admin token
+    const resNotFound = await app.inject({
+      method: "POST",
+      url: "/api/v1/workspaces/unknown-ws/optimize",
+      headers: { authorization: `Bearer ${config.defaultAdminToken}` },
     });
     assert.equal(resNotFound.statusCode, 404);
 

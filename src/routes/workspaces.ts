@@ -22,11 +22,31 @@ export async function registerWorkspaceRoutes(
   const writeAuth = createAuthHook({ store, config }, "write");
   const readAuth = createAuthHook({ store, config }, "read");
 
+  function ensureWorkspaceAccess(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    targetSlug: string,
+  ): boolean {
+    if (request.isMasterAdmin || request.workspace?.slug === targetSlug) {
+      return true;
+    }
+    reply.code(403).send({
+      error: "Forbidden",
+      message: `Access denied to workspace '${targetSlug}' from scoped workspace '${request.workspace?.slug || "unknown"}'`,
+    });
+    return false;
+  }
+
   // GET /api/v1/workspaces - List workspaces
   app.get(
     "/api/v1/workspaces",
     { preHandler: adminAuth },
-    async (_request: FastifyRequest, reply: FastifyReply) => {
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      if (!request.isMasterAdmin) {
+        return reply.code(200).send({
+          workspaces: request.workspace ? [request.workspace] : [],
+        });
+      }
       const list = await store.listWorkspaces();
       return reply.code(200).send({ workspaces: list });
     },
@@ -44,6 +64,8 @@ export async function registerWorkspaceRoutes(
       });
     }
 
+    if (!ensureWorkspaceAccess(request, reply, slug)) return;
+
     const ws = await store.ensureWorkspace(slug, name, quotaBytes);
     return reply.code(201).send({ workspace: ws });
   });
@@ -54,6 +76,7 @@ export async function registerWorkspaceRoutes(
     { preHandler: readAuth },
     async (request, reply) => {
       const slug = request.params.slug;
+      if (!ensureWorkspaceAccess(request, reply, slug)) return;
       try {
         const stats = await store.getWorkspaceStats(slug, config.computeCostPerHourUsd);
         return reply.code(200).send({ stats });
@@ -72,6 +95,7 @@ export async function registerWorkspaceRoutes(
     Querystring: { limit?: string; offset?: string };
   }>("/api/v1/workspaces/:slug/artifacts", { preHandler: readAuth }, async (request, reply) => {
     const slug = request.params.slug;
+    if (!ensureWorkspaceAccess(request, reply, slug)) return;
     const ws = await store.getWorkspaceBySlug(slug);
     if (!ws) {
       return reply.code(404).send({
@@ -93,6 +117,7 @@ export async function registerWorkspaceRoutes(
     { preHandler: adminAuth },
     async (request, reply) => {
       const slug = request.params.slug;
+      if (!ensureWorkspaceAccess(request, reply, slug)) return;
       const ws = await store.getWorkspaceBySlug(slug);
       if (!ws) {
         return reply.code(404).send({
@@ -128,6 +153,7 @@ export async function registerWorkspaceRoutes(
     Body: { branch?: string; tag?: string };
   }>("/api/v1/workspaces/:slug/purge", { preHandler: writeAuth }, async (request, reply) => {
     const slug = request.params.slug;
+    if (!ensureWorkspaceAccess(request, reply, slug)) return;
     const ws = await store.getWorkspaceBySlug(slug);
     if (!ws) {
       return reply.code(404).send({
@@ -183,6 +209,7 @@ export async function registerWorkspaceRoutes(
     { preHandler: adminAuth },
     async (request, reply) => {
       const slug = request.params.slug;
+      if (!ensureWorkspaceAccess(request, reply, slug)) return;
       const ws = await store.getWorkspaceBySlug(slug);
       if (!ws) {
         return reply.code(404).send({

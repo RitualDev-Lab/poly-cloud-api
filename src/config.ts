@@ -174,9 +174,12 @@ export function loadConfig(overrides?: Partial<PolyCloudConfig>): PolyCloudConfi
       (env.CHECKSUM_VERIFICATION_ENABLED !== "false" && env.POLY_CHECKSUM_VERIFICATION !== "false"),
     githubOidcEnabled:
       overrides?.githubOidcEnabled ??
-      (env.GITHUB_OIDC_ENABLED !== "false" && env.POLY_OIDC_ENABLED !== "false"),
+      (env.GITHUB_OIDC_ENABLED === "true" || env.POLY_OIDC_ENABLED === "true"),
     githubOidcAudience:
-      overrides?.githubOidcAudience ?? env.GITHUB_OIDC_AUDIENCE ?? env.POLY_OIDC_AUDIENCE,
+      overrides?.githubOidcAudience ??
+      env.GITHUB_OIDC_AUDIENCE ??
+      env.POLY_OIDC_AUDIENCE ??
+      "poly-cloud-api",
     githubOidcAllowedOwners:
       overrides?.githubOidcAllowedOwners ??
       parseList(env.GITHUB_OIDC_ALLOWED_OWNERS || env.POLY_OIDC_ALLOWED_OWNERS),
@@ -187,7 +190,7 @@ export function loadConfig(overrides?: Partial<PolyCloudConfig>): PolyCloudConfi
       overrides?.githubOidcRequireWriteBranch ??
       parseList(env.GITHUB_OIDC_WRITE_BRANCHES || env.POLY_OIDC_WRITE_BRANCHES),
     githubOidcAllowPrWrite:
-      overrides?.githubOidcAllowPrWrite ?? env.GITHUB_OIDC_ALLOW_PR_WRITE !== "false",
+      overrides?.githubOidcAllowPrWrite ?? env.GITHUB_OIDC_ALLOW_PR_WRITE === "true",
     githubOidcTokenTtlSeconds:
       overrides?.githubOidcTokenTtlSeconds ??
       Number.parseInt(env.GITHUB_OIDC_TOKEN_TTL || "3600", 10),

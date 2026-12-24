@@ -66,6 +66,52 @@ export class MemoryMetadataStore implements MetadataStore {
     return ws;
   }
 
+  async ensureRepositoryWorkspace(
+    repository: string,
+    preferredSlug: string,
+    quotaBytes = 107374182400,
+  ): Promise<Workspace> {
+    const repoKey = repository.trim().toLowerCase();
+    for (const ws of this.workspaces.values()) {
+      if (ws.repository && ws.repository.toLowerCase() === repoKey) {
+        return ws;
+      }
+    }
+
+    const existingAtPreferred = await this.getWorkspaceBySlug(preferredSlug);
+    let targetSlug = preferredSlug;
+    if (
+      existingAtPreferred &&
+      (!existingAtPreferred.repository || existingAtPreferred.repository.toLowerCase() !== repoKey)
+    ) {
+      const disambiguator = crypto.createHash("sha256").update(repoKey).digest("hex").slice(0, 8);
+      targetSlug = `${preferredSlug}-${disambiguator}`;
+    }
+
+    const existing = await this.getWorkspaceBySlug(targetSlug);
+    if (existing) {
+      if (!existing.repository) {
+        existing.repository = repository;
+      }
+      return existing;
+    }
+
+    const id = crypto.randomUUID();
+    const ws: Workspace = {
+      id,
+      slug: targetSlug,
+      name: repository,
+      repository,
+      quotaBytes,
+      tier: "free",
+      defaultTtlSeconds: 604800,
+      createdAt: new Date().toISOString(),
+    };
+    this.workspaces.set(id, ws);
+    this.workspacesBySlug.set(targetSlug, id);
+    return ws;
+  }
+
   async updateWorkspace(
     id: string,
     updates: Partial<
@@ -144,6 +190,10 @@ export class MemoryMetadataStore implements MetadataStore {
 
     token.lastUsedAt = new Date().toISOString();
     return { token, workspace };
+  }
+
+  async getTokenById(id: string): Promise<ApiToken | null> {
+    return this.tokens.get(id) ?? null;
   }
 
   async listTokens(workspaceId: string): Promise<ApiToken[]> {
@@ -527,6 +577,9 @@ export class SqliteMetadataStore extends MemoryMetadataStore {
       db.exec("ALTER TABLE workspaces ADD COLUMN subscription_expires_at TEXT;");
     } catch {}
     try {
+      db.exec("ALTER TABLE workspaces ADD COLUMN repository TEXT;");
+    } catch {}
+    try {
       db.exec("ALTER TABLE artifacts ADD COLUMN is_attested INTEGER;");
     } catch {}
     try {
@@ -559,6 +612,7 @@ export class SqliteMetadataStore extends MemoryMetadataStore {
       id: string;
       slug: string;
       name: string;
+      repository?: string;
       quota_bytes: number;
       tier?: WorkspaceTier;
       subscription_id?: string;
@@ -572,6 +626,7 @@ export class SqliteMetadataStore extends MemoryMetadataStore {
         id: r.id,
         slug: r.slug,
         name: r.name,
+        repository: r.repository,
         quotaBytes: r.quota_bytes,
         tier: r.tier || "free",
         subscriptionId: r.subscription_id,

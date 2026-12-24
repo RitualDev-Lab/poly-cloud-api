@@ -29,7 +29,7 @@ test("Enterprise API Suite", async (t) => {
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.status, "ok");
-    assert.equal(body.version, "0.1.0");
+    assert.equal(body.version, "0.1.1");
     assert.equal(body.storage.backend, "memory");
     assert.equal(body.storage.healthy, true);
     assert.ok(typeof body.storage.latencyMs === "number");

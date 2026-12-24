@@ -1,6 +1,6 @@
 {
   "name": "@ritualdev-lab/poly-cloud-api",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Self-hosted remote build cache server for Poly & Turborepo monorepos (LocalDisk, S3, R2, MinIO).",
   "type": "module",
   "main": "./dist/src/index.js",

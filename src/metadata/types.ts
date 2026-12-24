@@ -6,6 +6,7 @@ export interface Workspace {
   id: string;
   slug: string;
   name: string;
+  repository?: string;
   quotaBytes: number;
   tier?: WorkspaceTier;
   subscriptionId?: string;
@@ -88,6 +89,11 @@ export interface MetadataStore {
     quotaBytes?: number,
     tier?: WorkspaceTier,
   ): Promise<Workspace>;
+  ensureRepositoryWorkspace(
+    repository: string,
+    preferredSlug: string,
+    quotaBytes?: number,
+  ): Promise<Workspace>;
   updateWorkspace(
     id: string,
     updates: Partial<
@@ -113,6 +119,7 @@ export interface MetadataStore {
     expiresInDays?: number;
   }): Promise<{ token: ApiToken; rawToken: string }>;
   verifyToken(rawToken: string): Promise<{ token: ApiToken; workspace: Workspace } | null>;
+  getTokenById(id: string): Promise<ApiToken | null>;
   listTokens(workspaceId: string): Promise<ApiToken[]>;
   revokeToken(id: string): Promise<boolean>;
 

@@ -42,6 +42,17 @@ export async function registerOidcRoutes(
       });
     }
 
+    const hasAllowlist =
+      (policy.allowedOwners && policy.allowedOwners.length > 0) ||
+      (policy.allowedRepositories && policy.allowedRepositories.length > 0);
+    if (!hasAllowlist) {
+      return reply.code(403).send({
+        error: "Forbidden",
+        message:
+          "GitHub Actions OIDC requires GITHUB_OIDC_ALLOWED_OWNERS or GITHUB_OIDC_ALLOWED_REPOS to be configured",
+      });
+    }
+
     // Extract token from body or Authorization header
     let rawJwt = request.body?.token;
     if (!rawJwt) {
@@ -67,10 +78,12 @@ export async function registerOidcRoutes(
     }
 
     const claims = verification.claims;
-    const workspaceSlug = verification.workspaceSlug;
 
-    // Ensure workspace automatically for the GitHub repository
-    const workspace = await store.ensureWorkspace(workspaceSlug, claims.repository);
+    // Ensure isolated workspace strictly bound to this GitHub repository (prevents slug collision)
+    const workspace = await store.ensureRepositoryWorkspace(
+      claims.repository,
+      verification.workspaceSlug,
+    );
 
     // Create an ephemeral scoped API token matching the job duration
     const ttlDays = (policy.tokenTtlSeconds || 3600) / 86400;
