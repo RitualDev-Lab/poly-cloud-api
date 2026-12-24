@@ -61,7 +61,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@fastify/cors": "^11.4.3",
     "@fastify/sensible": "^6.0.3",
-    "fastify": "^5.2.1"
+    "fastify": "^5.12.10"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
