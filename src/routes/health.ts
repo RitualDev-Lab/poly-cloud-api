@@ -32,7 +32,7 @@ export async function registerHealthRoutes(
 
     return reply.code(storageHealthy ? 200 : 503).send({
       status: storageHealthy ? "ok" : "degraded",
-      version: "0.1.0",
+      version: "0.1.1",
       uptimeSeconds,
       storage: {
         backend: storage.name,

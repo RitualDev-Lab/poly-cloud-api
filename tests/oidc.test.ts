@@ -364,6 +364,8 @@ test("RemoteCacheClient: GitHub Actions OIDC Factory & Exchange", async (t) => {
     storageBackend: "memory",
     authEnabled: true,
     githubOidcEnabled: true,
+    githubOidcAllowedOwners: ["RitualDev-Lab"],
+    githubOidcAudience: "poly-cloud-api",
   });
 
   const storage = new MemoryStorage();

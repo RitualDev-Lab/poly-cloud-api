@@ -40,8 +40,17 @@ export async function registerTokenRoutes(
       });
     }
 
-    const slug = workspaceSlug || request.workspace?.slug || config.defaultWorkspace;
-    const ws = await store.ensureWorkspace(slug);
+    const callerSlug = request.workspace?.slug;
+    if (!request.isMasterAdmin && workspaceSlug && workspaceSlug !== callerSlug) {
+      return reply.code(403).send({
+        error: "Forbidden",
+        message: `Workspace admin token cannot issue tokens for another workspace ('${workspaceSlug}')`,
+      });
+    }
+
+    const ws = request.isMasterAdmin
+      ? await store.ensureWorkspace(workspaceSlug || callerSlug || config.defaultWorkspace)
+      : request.workspace!;
 
     const { token, rawToken } = await store.createToken({
       workspaceId: ws.id,
@@ -68,7 +77,15 @@ export async function registerTokenRoutes(
   app.get<{
     Querystring: { workspaceSlug?: string };
   }>("/api/v1/tokens", { preHandler: adminAuth }, async (request, reply) => {
-    const slug = request.query.workspaceSlug || request.workspace?.slug || config.defaultWorkspace;
+    const requestedSlug = request.query.workspaceSlug;
+    if (!request.isMasterAdmin && requestedSlug && requestedSlug !== request.workspace?.slug) {
+      return reply.code(403).send({
+        error: "Forbidden",
+        message: `Workspace admin token cannot list tokens for '${requestedSlug}'`,
+      });
+    }
+
+    const slug = requestedSlug || request.workspace?.slug || config.defaultWorkspace;
     const ws = await store.getWorkspaceBySlug(slug);
     if (!ws) {
       return reply.code(404).send({
@@ -97,8 +114,22 @@ export async function registerTokenRoutes(
     { preHandler: adminAuth },
     async (request, reply) => {
       const id = request.params.id;
-      const revoked = await store.revokeToken(id);
+      const target = await store.getTokenById(id);
+      if (!target) {
+        return reply.code(404).send({
+          error: "Not Found",
+          message: `Token with id '${id}' not found`,
+        });
+      }
 
+      if (!request.isMasterAdmin && target.workspaceId !== request.workspace?.id) {
+        return reply.code(403).send({
+          error: "Forbidden",
+          message: "Workspace admin token cannot revoke tokens belonging to another workspace",
+        });
+      }
+
+      const revoked = await store.revokeToken(id);
       if (!revoked) {
         return reply.code(404).send({
           error: "Not Found",
